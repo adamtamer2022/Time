@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>التوقيت والتاريخ والطقس في مصر</title>
+  <style>
+    body {
+      background-image: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb'); /* كمثال */
+      background-size: cover;
+      color: white;
+      text-align: center;
+      font-family: 'Cairo', sans-serif;
+    }
+    .weather-box {
+      background: rgba(0,0,0,0.4);
+      display: inline-block;
+      padding: 30px;
+      border-radius: 20px;
+      margin-top: 40px;
+    }
+  </style>
+  <!-- تحميل مكتبة لحساب التاريخ الهجري -->
+  <script src="https://cdn.jsdelivr.net/npm/moment@2.29.1/min/moment.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/moment-hijri@2.1.2/moment-hijri.js"></script>
+</head>
+<body>
+  <div class="weather-box">
+    <h2>التوقيت الآن في مصر: <span id="time"></span></h2>
+    <h3>التاريخ الميلادي: <span id="greg"></span></h3>
+    <h3>التاريخ الهجري: <span id="hijri"></span></h3>
+    <h3>الطقس بالقاهرة: <span id="weather"></span></h3>
+  </div>
+  <script>
+    // ضبط التوقيت الحالي لمصر
+    function updateTime() {
+      const now = new Date();
+      const options = { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+      document.getElementById('time').textContent = now.toLocaleTimeString('ar-EG', options);
+      document.getElementById('greg').textContent = now.toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo' });
+      // التاريخ الهجري بواسطة moment-hijri
+      var hijriDate = moment(now).format('iYYYY/iM/iD');
+      document.getElementById('hijri').textContent = hijriDate;
+    }
+    setInterval(updateTime, 1000);
+
+    // مثال سريع لحالة الطقس
+    fetch('https://api.meteosource.com/v1/free/point?place_id=cairo&sections=current&timezone=Africa/Cairo&language=ar&key=wyf8b1eubrr06msz8fa3pvqqby7s4865744h68ag')
+      .then(response => response.json())
+      .then(data => {
+        document.getElementById('weather').textContent =
+          data.current.summary + "، " +
+          data.current.temperature + "°C";
+      })
+      .catch(() => {
+        document.getElementById('weather').textContent = 'تعذر جلب حالة الطقس';
+      });
+  </script>
+</body>
+</html>

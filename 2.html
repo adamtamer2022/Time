@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>الوقت، التاريخ والطقس - مصر</title>
+  <style>
+    :root{
+      --glass-bg: rgba(255,255,255,0.08);
+      --glass-border: rgba(255,255,255,0.15);
+      --accent: rgba(255,255,255,0.95);
+      --muted: rgba(255,255,255,0.8);
+      --card-padding: 18px;
+      --radius: 16px;
+    }
+    html,body{
+      height:100%;
+      margin:0;
+      font-family: "Segoe UI", Tahoma, Arial, "Noto Sans Arabic", sans-serif;
+      -webkit-font-smoothing:antialiased;
+      background: linear-gradient(135deg,#0f172a 0%, #0b3b4a 50%, #053a2f 100%);
+      color: white;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+
+    /* subtle animated overlay (bokeh / particles) */
+    .bg-shape {
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.02), transparent 8%),
+        radial-gradient(circle at 80% 80%, rgba(255,255,255,0.02), transparent 8%);
+      mix-blend-mode: overlay;
+      animation: drift 18s linear infinite;
+      z-index:0;
+    }
+    @keyframes drift{
+      0%{ transform:translateY(0) }
+      50%{ transform:translateY(-20px) }
+      100%{ transform:translateY(0) }
+    }
+
+    .card {
+      position:relative;
+      z-index:1;
+      width:100%;
+      max-width:760px;
+      border-radius:var(--radius);
+      padding:24px;
+      box-sizing:border-box;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      backdrop-filter: blur(8px) saturate(120%);
+    }
+
+    header{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:14px;
+    }
+    .title {
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    .logo {
+      width:56px;height:56px;border-radius:12px;
+      display:flex;align-items:center;justify-content:center;
+      background: linear-gradient(135deg,#2dd4bf,#60a5fa);
+      color:#052038;font-weight:700;font-size:20px;
+      box-shadow: 0 6px 18px rgba(8,25,40,0.45), inset 0 -6px 18px rgba(255,255,255,0.06);
+    }
+    h1{ margin:0;font-size:18px; }
+    p.small{ margin:0;color:var(--muted);font-size:13px; }
+
+    .grid {
+      display:grid;
+      grid-template-columns: 1fr 320px;
+      gap:18px;
+    }
+    @media (max-width:800px){
+      .grid{ grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      padding:var(--card-padding);
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,0.04);
+    }
+
+    .time {
+      font-size:48px;
+      font-weight:700;
+      letter-spacing:1px;
+    }
+    .date-row{ display:flex;gap:12px;flex-wrap:wrap;align-items:center; margin-top:8px; }
+    .pill{
+      background:rgba(0,0,0,0.18); padding:8px 12px; border-radius:999px;
+      font-weight:600;
+      font-size:14px;
+    }
+
+    .weather {
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+      text-align:center;
+    }
+    .weather .temp{
+      font-size:38px;font-weight:700;
+    }
+    .weather .desc{ font-size:15px;color:var(--muted) }
+    .weather .meta{ font-size:13px; color:var(--muted) }
+
+    .icon {
+      width:84px;height:84px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.03);
+      font-size:36px;
+    }
+
+    footer{ margin-top:14px; text-align:center; color:var(--muted); font-size:13px; }
+
+    /* small credits */
+    .credits{ font-size:12px;color:rgba(255,255,255,0.6); margin-top:8px; text-align:center;}
+  </style>
+</head>
+<body>
+  <div class="bg-shape" aria-hidden="true"></div>
+
+  <main class="card" role="main">
+    <header>
+      <div class="title">
+        <div class="logo">مصر</div>
+        <div>
+          <h1>الوقت والتقويم والطقس — مصر</h1>
+          <p class="small">عرض التوقيت المحلي (Africa/Cairo) والتاريخ الميلادي والهجري وحالة الطقس الحالية</p>
+        </div>
+      </div>
+      <div class="small" id="updateNote">جارٍ التحديث…</div>
+    </header>
+
+    <section class="grid">
+      <!-- left: time & dates -->
+      <div>
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div class="time" id="time">--:--:--</div>
+              <div class="date-row" style="margin-top:6px;">
+                <div class="pill" id="gregorian">التاريخ الميلادي: --</div>
+                <div class="pill" id="hijri">التاريخ الهجري: --</div>
+              </div>
+            </div>
+            <div style="text-align:center;">
+              <div class="pill" id="weekday">--</div>
+              <div class="credits">المنطقة: Africa/Cairo</div>
+            </div>
+          </div>
+          <div class="credits">التوقيت يتم تحديثه كل ثانية. التاريخ الهجري مأخوذ عبر تقويم Islamic (Intl API).</div>
+        </div>
+
+        <div style="height:14px"></div>
+
+        <div class="panel">
+          <h3 style="margin:0 0 8px 0;">معلومات إضافية</h3>
+          <p style="margin:0 0 8px 0;color:var(--muted);font-size:14px;">
+            يمكنك تغيير موقع الطقس بتعديل متغيرات خطوط العرض والطول (latitude, longitude) داخل السكربت.
+            خدمة الطقس المستخدمة: Open-Meteo (مجانية، بدون مفتاح).
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+            <div class="pill" id="latlon">خط العرض: 30.0444 ، خط الطول: 31.2357</div>
+            <div class="pill" id="source">مصدر الطقس: Open-Meteo</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- right: weather -->
+      <div>
+        <div class="panel weather" id="weatherPanel">
+          <div class="icon" id="weatherIcon">⛅</div>
+          <div class="temp" id="temp">--°C</div>
+          <div class="desc" id="desc">جارٍ تحميل الطقس…</div>
+          <div class="meta" id="meta">--</div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="panel" style="text-align:center;">
+          <div style="font-size:14px;font-weight:700;margin-bottom:6px;">تحديث الطقس</div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button id="refreshBtn" style="padding:8px 12px;border-radius:8px;border:none;background:rgba(255,255,255,0.06);cursor:pointer;">
+              تحديث الآن
+            </button>
+            <div class="pill" id="lastUpdated">آخر تحديث: -</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div id="creditsLine">مصمم بواسطةك — يمكنك تعديل الكود بحرية.</div>
+    </footer>
+  </main>
+
+  <script>
+    // ----- CONFIG -----
+    // لتغيير المدينة للطقس: غيّر القيم التالية (مثال: القاهرة)
+    const latitude = 31.1486;
+    const longitude = 29.8221;
+    const timezone = 'Africa/Cairo'; // مهم لعرض الوقت والتواريخ
+    // -------------------
+
+    // عنصر DOM
+    const timeEl = document.getElementById('time');
+    const gregEl = document.getElementById('gregorian');
+    const hijriEl = document.getElementById('hijri');
+    const weekdayEl = document.getElementById('weekday');
+    const updateNote = document.getElementById('updateNote');
+    const latlonEl = document.getElementById('latlon');
+
+    latlonEl.textContent = `خط العرض: ${latitude} ، خط الطول: ${longitude}`;
+
+    // عرض الوقت والتواريخ (تحديث كل ثانية)
+    function updateClock(){
+      const now = new Date();
+
+      // الوقت في Africa/Cairo
+      const timeStr = new Intl.DateTimeFormat('en-GB', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: false, timeZone: timezone
+      }).format(now);
+      timeEl.textContent = timeStr;
+
+      // التاريخ الميلادي (مثال باللغة العربية)
+      const gregDate = new Intl.DateTimeFormat('ar-EG', {
+        year:'numeric', month:'long', day:'numeric',
+        weekday:'long', timeZone: timezone
+      }).format(now);
+      // نفصل اسم اليوم عن الباقي
+      const parts = gregDate.split('،');
+      weekdayEl.textContent = parts[0] || '';
+      gregEl.textContent = 'الميلادي: ' + parts.slice(1).join('، ').trim();
+
+      // التاريخ الهجري باستخدام calendar=islamic
+      // نستخدم locale عربي للسلاسة
+      try {
+        const hijri = new Intl.DateTimeFormat('ar-SA-u-ca-islamic', {
+          year:'numeric', month:'long', day:'numeric', timeZone: timezone
+        }).format(now);
+        hijriEl.textContent = 'الهجري: ' + hijri;
+      } catch(e){
+        // إذا لم يدعم المتصفح الـ Intl calendar هذا، نعرض نسخة مبسطة
+        hijriEl.textContent = 'الهجري: غير مدعوم في متصفحك';
+      }
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // ----- WEATHER -----
+    const weatherIcon = document.getElementById('weatherIcon');
+    const tempEl = document.getElementById('temp');
+    const descEl = document.getElementById('desc');
+    const metaEl = document.getElementById('meta');
+    const lastUpdated = document.getElementById('lastUpdated');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    // خريطة بسيطة لرموز الطقس من Open-Meteo weathercode
+    const weatherCodeMap = {
+      0: {label:'صافي', icon:'☀️'},
+      1: {label:'صافي جزئياً', icon:'🌤️'},
+      2: {label:'غائم جزئياً', icon:'⛅'},
+      3: {label:'غائم', icon:'☁️'},
+      45: {label:'ضباب', icon:'🌫️'},
+      48: {label:'ضباب (جزيئات)', icon:'🌫️'},
+      51: {label:'رذاذ خفيف', icon:'💧'},
+      53: {label:'رذاذ متقطع', icon:'💧'},
+      55: {label:'رذاذ كثيف', icon:'💧'},
+      61: {label:'مطر خفيف', icon:'🌧️'},
+      63: {label:'مطر معتدل', icon:'🌧️'},
+      65: {label:'مطر غزير', icon:'🌧️'},
+      71: {label:'ثلج خفيف', icon:'🌨️'},
+      73: {label:'ثلج', icon:'🌨️'},
+      75: {label:'ثلج كثيف', icon:'🌨️'},
+      80: {label:'زخات مطر', icon:'🌦️'},
+      81: {label:'زخات مطر قوية', icon:'🌦️'},
+      82: {label:'زخات مطر شديدة', icon:'⛈️'},
+      95: {label:'عواصف رعدية', icon:'⛈️'},
+      96: {label:'عاصفة رعدية مع برد خفيف', icon:'⛈️'},
+      99: {label:'عاصفة رعدية مع برد', icon:'⛈️'}
+    };
+
+    async function fetchWeather(){
+      try {
+        updateNote.textContent = 'جارٍ تحميل الطقس...';
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&timezone=${encodeURIComponent(timezone)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('خطأ في جلب بيانات الطقس');
+        const data = await res.json();
+        const cw = data.current_weather;
+        if(!cw){
+          throw new Error('الرد لا يحتوي على current_weather');
+        }
+        const temp = Math.round(cw.temperature);
+        const code = cw.weathercode;
+        const wind = cw.windspeed;
+        const map = weatherCodeMap[code] || {label:'غير متوفر', icon:'⛅'};
+
+        weatherIcon.textContent = map.icon;
+        tempEl.textContent = `${temp}°C`;
+        descEl.textContent = map.label;
+        metaEl.textContent = `سرعة الرياح: ${Math.round(wind)} كم/س · رمز حالة: ${code}`;
+
+        lastUpdated.textContent = 'آخر تحديث: ' + new Intl.DateTimeFormat('ar-EG', {
+          hour:'2-digit', minute:'2-digit', second:'2-digit', timeZone: timezone
+        }).format(new Date());
+
+        updateNote.textContent = 'تم التحديث.';
+      } catch(err){
+        console.error(err);
+        descEl.textContent = 'خطأ في تحميل الطقس';
+        metaEl.textContent = err.message || '';
+        updateNote.textContent = 'فشل تحميل الطقس';
+      }
+    }
+
+    // أول تحميل ثم كل 10 دقائق
+    fetchWeather();
+    setInterval(fetchWeather, 10 * 60 * 1000);
+
+    refreshBtn.addEventListener('click', ()=>{
+      fetchWeather();
+    });
+
+    // ملحوظة: بعض المتصفحات القديمة قد لا تدعم Intl التقويم الهجري.
+  </script>
+</body>
+</html>
